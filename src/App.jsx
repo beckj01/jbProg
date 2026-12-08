@@ -6,6 +6,9 @@ import Home from './components/Home'
 import Login from './components/Login'
 import QtyView from './components/Quantities'
 import PostsView from './components/Posts'
+import XerImportButton from './components/import_xer'
+import ProjectsView from './components/Projects'
+import TasksView from './components/Tasks'
 
 export default function App() {
   // States - these are similar to a variable, values that can be used in various places/scopes
@@ -38,6 +41,9 @@ export default function App() {
         {currentView === "posts" && <PostsView setCurrentView={setCurrentView} />}
         {currentView === "quantities" && <QtyView setCurrentView={setCurrentView}/>}
         {currentView === "user" && <UserProfile setCurrentView={setCurrentView}/>}
+        {currentView === "import_xer" && <XerImportButton token={token} setCurrentView={setCurrentView}/>}
+        {currentView === "projects" && <ProjectsView setCurrentView={setCurrentView}/>}
+        {currentView === "tasks" && <TasksView setCurrentView={setCurrentView}/>}
       </main>
     </div>
   )

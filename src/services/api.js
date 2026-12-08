@@ -104,3 +104,41 @@ export const permissionAPI = {
 export const qtyAPI = {
     getAll: () => apiRequest("/qty/"),
 }
+
+export const scheduleAPI = {
+    getProjects: (search = '', limit = 20, skip = 0) =>
+        apiRequest(`/schedule/projects/?search=${encodeURIComponent(search)}&limit=${limit}&skip=${skip}`),
+
+    delete: (proj_id) => apiRequest(`/schedule/projects/${proj_id}`, {
+        method: "DELETE",
+    }),
+
+    getTasks: ({projId = null, search = "", limit=200, skip=0} = {}) => {
+        const params = new URLSearchParams()
+        if (projId !== null && projId !== undefined && projId !== "") {
+            params.append("proj_id", projId)
+        }
+        if (search) {
+            params.append("search", search)
+        }
+        params.append("limit", limit);
+        params.append("skip", skip)
+        return apiRequest(`/schedule/tasks?${params.toString()}`)
+    },
+
+    getTaskPreds: ({projId = null, taskId = null, predTaskId = null, limit = 500, skip = 0} = {}) => {
+        const params = newURLSearchParams()
+        if (projId !== null & projId !== undefined && projId !== "") {
+            params.append("proj_id", projId)
+        }
+        if (taskId !== null & taskId !== undefined && taskId !== "") {
+            params.append("task_id", taskId)
+        }
+        if (predTaskId !== null & predTaskId !== undefined && predTaskId !== "") {
+            params.append("pred_task_id", predTaskId)
+        }
+        params.append("limit", limit)
+        params.append("skip", skip)
+        return apiRequest(`/schedule/taskpreds?${params.toString()}`)
+    },
+}

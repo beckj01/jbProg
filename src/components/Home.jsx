@@ -25,6 +25,12 @@ export default function Home({setCurrentView}) {
                         <h3 className="text-lg font-semibold text-gray-200 group-hover:text-indigo-400 mb-b">Quantities &rarr;</h3>
                         <p className="text-sm text-gray-400">Manage quantities measure on this project</p>
                     </div>
+
+                    <div onClick={() => setCurrentView('import_xer')}
+                        className="bg-gray-950 border border-gray-800 hover:border-indigo-500/50 rounded-xl p-6 cursor-pointer transition-all group">
+                        <h3 className="text-lg font-semibold text-gray-200 group-hover:text-indigo-400 mb-b">Import XER &rarr;</h3>
+                        <p className="text-sm text-gray-400">Import an XER file to this database</p>
+                    </div>
                 </div>
 
                 
