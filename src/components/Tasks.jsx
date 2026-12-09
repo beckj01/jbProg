@@ -138,6 +138,32 @@ export default function TasksView() {
         syncScrollToLastPosition()
     }, [tableCollapsed, ganttCollapsed])
 
+    // move the screen vertical position to a selected task - used when navigating through pred/succs
+    const handleSelectTask = (taskId) => {
+        setSelectedTaskId(taskId)
+        const idx = tasks.findIndex((t) => t.task_id === taskId)
+        if (idx === -1) return
+        
+        const rowHeight = 36
+        const targetTop = Math.max(0, idx * rowHeight - rowHeight * 2)
+        lastScrollTopRef.current = targetTop
+
+        requestAnimationFrame(() => {
+            for (const el of [tableScrollRef.current, ganttScrollRef.current]) {
+                if (el) {
+                    syncingScourceRef.current = "sync"
+                    el.scrollTop = targetTop
+                }
+            }
+
+            requestAnimationFrame(() => {
+                if (syncingScourceRef.current === "sync") {
+                    syncingScourceRef.current = null
+                }
+            })
+        })
+    }
+
     // drag-to-resize handler between Task Table and Gantt Chart
     useEffect(() => {
         const handleMouseMove = (e) => {
@@ -183,7 +209,7 @@ export default function TasksView() {
                 <div className="bg-gray-900 border border-amber-500/30 rounded-2xl p-6">
                     <h2 className="text-lg font-semibold text-amber-400">Access Restricted</h2>
                     <p className="text-sm text-gray-400 mt-1">
-                        You need <span className="text-gray-200 font-medium">red</span>,{" "}
+                        You need <span className="text-gray-200 font-medium">read</span>,{" "}
                         <span className="text-gray-200 font-medium">planner</span>, or{" "}
                         <span className="text-gray-200 font-medium">admin</span> permission to view schedule tasks
                     </p>
@@ -243,7 +269,7 @@ export default function TasksView() {
                     <TaskTablePane
                         tasks={tasks}
                         selectedTaskId={selectedTaskId}
-                        onSelectTask={setSelectedTaskId}
+                        onSelectTask={handleSelectTask}
                         collapsed={tableCollapsed}
                         onToggleCollapse={() => setTableCollapsed((c) => !c)}
                         onExpandOther={() => {
@@ -270,7 +296,7 @@ export default function TasksView() {
                     <GanttChartPane
                         tasks={tasks}
                         selectedTaskId={selectedTaskId}
-                        onSelectTask={setSelectedTaskId}
+                        onSelectTask={handleSelectTask}
                         collapsed={ganttCollapsed}
                         onToggleCollapse={() => setGanttCollapsed((c) => !c)}
                         onExpandOther={() => {
@@ -288,6 +314,7 @@ export default function TasksView() {
             {/* Bottom Section 3: Collapsible Tabbed Details */}
             <TaskDetailsPane
                 task={selectedTask}
+                onSelectTask={handleSelectTask}
                 collapsed={detailsCollapsed}
                 onToggleCollapse={() => setDetailsCollapsed((c) => !c)}
             />

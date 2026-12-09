@@ -22,7 +22,7 @@ function formatFloatDays(hours) {
     return `${Number.isInteger(days) ? days : days.toFixed(1)}d`
 }
 
-export default function TaskDetailsPane({task, collapsed, onToggleCollapse }) {
+export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggleCollapse }) {
     const [activeTab, setActiveTab] = useState("details")
 
     if (collapsed) {
@@ -129,7 +129,18 @@ export default function TaskDetailsPane({task, collapsed, onToggleCollapse }) {
                                         return (
                                             <li
                                                 key={rel.task_pred_id ?? `${rel.pred_task_id}-${rel.task_id}`}
-                                                className="bg-gray-950 border border-gray-800 rounded-lg px-3 py-1 flex items-center justify-between text-gray-200"
+                                                role="button"
+                                                onClick={() => onSelectTask?.(rel.pred_task_id)}
+                                                tabIndex={0}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter" || e.key === " ") {
+                                                        e.preventDefault()
+                                                        onSelectTask?.(rel.pred_task_id)
+                                                    }
+                                                }}
+                                                title={`Jump to ${rel.pred_task_code || "Task #${rel.pred_task_id}"}`}
+                                                className="bg-gray-950 border border-gray-800 rounded-lg px-3 py-1 flex items-center 
+                                                    justify-between text-gray-200 cursor-pointer hover:bg-gray-900 transition-colors"
                                             >
                                                 <span className="font-mono text-indigo-300 text-nowrap">
                                                     {rel.pred_task_code || `Task #${rel.pred_task_id}`}
@@ -176,8 +187,17 @@ export default function TaskDetailsPane({task, collapsed, onToggleCollapse }) {
                                         return (
                                             <li
                                                 key={rel.task_pred_id ?? `${rel.pred_task_id}-${rel.task_id}`}
+                                                role="button"
+                                                onClick={() => onSelectTask?.(rel.task_id)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter" || e.key === " ") {
+                                                        e.preventDefault()
+                                                        onSelectTask?.(rel.task_id)
+                                                    }
+                                                }}
+                                                title={`Jump to ${rel.succ_task_code || `Task #${rel.task_id}`}`}
                                                 className="bg-gray-950 border border-gray-800 rounded-lg px-3 py-1 flex
-                                                    items-center justify-between text-gray-200"
+                                                    items-center justify-between text-gray-200 cursor-pointer hover:bg-gray-900 transition-colors"
                                             >
                                                 <span className="font-mono text-indigo-300 text-nowrap">
                                                     {rel.succ_task_code || `Task #${rel.task_id}`}
