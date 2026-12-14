@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useState, useMemo} from 'react'
 
 const TABS = [
     {id: "details", label: "Task Details"},
@@ -22,8 +22,44 @@ function formatFloatDays(hours) {
     return `${Number.isInteger(days) ? days : days.toFixed(1)}d`
 }
 
-export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggleCollapse }) {
+function getDateSortTimestamp(value, ascending) {
+    if (!value) return ascending? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY
+    const time = new Date(value).getTime()
+    if (Number.isNaN(time)) {
+        return ascending ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY
+    }
+    return time
+}
+
+
+export default function TaskDetailsPane({task, onSelectTask, height=224, collapsed, onToggleCollapse }) {
     const [activeTab, setActiveTab] = useState("details")
+    const [predSortAsc, setPredSortAsc] = useState(false) // default Desc
+    const [succSortAsc, setSuccSortAsc] = useState(true) // default Asc
+    
+    //const predecessors = Array.isArray(task?.predecessors) ? task.predecessors : []
+    //const successors = Array.isArray(task?.successors) ? task.successors : []
+
+    const sortedPredecessors = useMemo(() => {
+        const list = Array.isArray(task?.predecessors) ? [...task.predecessors] : []
+        const dir = predSortAsc? 1 : -1
+        return list.sort(
+            (a, b) =>
+                (getDateSortTimestamp(a.pred_early_end_date) -
+                getDateSortTimestamp(b.pred_early_end_date)) * dir
+            )
+    }, [task?.predecessors, predSortAsc])
+
+    const sortedSuccessors = useMemo(() => {
+        const list = Array.isArray(task?.successors) ? [...task.successors] : []
+        const dir = succSortAsc ? 1 : -1
+        return list.sort(
+            (a, b) =>
+                (getDateSortTimestamp(a.succ_early_end_date) - 
+                getDateSortTimestamp(b.succ_early_end_date)) * dir
+        )
+    }, [task?.successors, succSortAsc])
+
 
     if (collapsed) {
         return (
@@ -49,11 +85,12 @@ export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggle
         )
     }
 
-    const predecessors = Array.isArray(task?.predecessors) ? task.predecessors : []
-    const successors = Array.isArray(task?.successors) ? task.successors : []
 
     return (
-        <section className="bg-gray-900 border border-gray-800 rounded-xl flex flex-col h-56 shrink-0 overflow-hidden">
+        <section 
+        style={{height: `${height}px`}}
+        className="bg-gray-900 border border-gray-800 rounded-xl flex flex-col h-56 shrink-0 overflow-hidden"
+        >
             {/* Tab Bar */}
             <div className="px-3 bg-gray-950/70 border-b border-gray-800 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-1 overflow-x-auto">
@@ -75,7 +112,7 @@ export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggle
 
                 <div className="flex items-center gap-3 shrink-0">
                     {task && (
-                        <span className="hidden sm:inline text-xs text-gray-400 font-mono truncate max-w-xs">
+                        <span className="hidden sm:inline text-xs text-gray-400 font-mono truncate max-w-sm">
                             {task.task_code} | {task.task_name}
                         </span>
                     )}
@@ -84,7 +121,7 @@ export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggle
                         onClick={onToggleCollapse}
                         className="text-xs text-gray-400 hover:text-indigo-400 px-2 py-1 rounded bg-gray-800 border border-gray-700 cursor-pointer"
                     >
-                        Collapse ▼
+                        ▼
                     </button>
                 </div>
             </div>
@@ -111,17 +148,29 @@ export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggle
                         <DetailField label="Remaining Labour Units" value={task.remain_work_qty}/>
                         <DetailField label="At Completion Labour Units" value={Number(task.act_work_qty || 0) + Number(task.remain_work_qty || 0)}/>
                     </div>
+
                 ) : activeTab === "relationships" ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                         <div>
-                            <h4 className="font-semibold text-gray-300 mb-2">
-                                Predecessors ({predecessors.length})
-                            </h4>
-                            {predecessors.length === 0 ? (
+                            <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-semibold text-gray-300 mb-2">
+                                    Predecessors ({sortedPredecessors.length})
+                                </h4>
+                                <button
+                                    type="button"
+                                    onClick={() => setPredSortAsc((prev) => !prev)}
+                                    title="Toggle Predecessor finish date sort order"
+                                    className="text-[11px] font-mono text-gray-300 hover:text-indigo-300 px-2 py-0.5
+                                        rounded bg-gray-950 border border-gray-800 hover:border-indigo-500/40 cursor-pointer transition-colors"
+                                >
+                                    {predSortAsc ? "Asc ↑" : "Desc ↓"}
+                                </button>
+                            </div>
+                            {sortedPredecessors.length === 0 ? (
                                 <p className="text-gray-500">No Predecessors links</p>
                             ) : (
                                 <ul className="space-y-1">
-                                    {predecessors.map((rel) => {
+                                    {sortedPredecessors.map((rel) => {
                                         const floatDays = rel.pred_total_float_hr_cnt != null ? Number(rel.pred_total_float_hr_cnt) / 8 : null
                                         const isCritical = floatDays !== null && floatDays <= 0
                                         const relType = (rel.pred_type || "FS").slice(-2)
@@ -172,14 +221,25 @@ export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggle
                         </div>
 
                         <div>
-                            <h4 className="font-semibold text-gray-300 mb-2">
-                                Successors ({successors.length})
-                            </h4>
-                            {successors.length === 0 ? (
+                            <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-semibold text-gray-300 mb-2">
+                                    Successors ({sortedSuccessors.length})
+                                </h4>
+                                <button
+                                    type="button"
+                                    onClick={() => setSuccSortAsc((prev) => !prev)}
+                                    title="Toggle Successor finish date sort order"
+                                    className="text-[11px] font-mono text-grya-300 hover:text-indigo-300 px-2 py-0.5 rounded
+                                        bg-gray-950 border border-gray-800 hover:border-ingido-500/40 cursor-pointer transition colors"
+                                >
+                                    {succSortAsc ? "Asc ↑" : "Desc ↓"}
+                                </button>
+                            </div>
+                            {sortedSuccessors.length === 0 ? (
                                 <p className="text-gray-500">No Successors linked</p>
                             ) : (
                                 <ul className="space-y-1">
-                                    {successors.map((rel) => {
+                                    {sortedSuccessors.map((rel) => {
                                         const floatDays = rel.succ_total_float_hr_cnt != null ? Number(rel.succ_total_float_hr_cnt) / 8 : null
                                         const isCritical = floatDays !== null && floatDays <= 0
                                         const relType = (rel.pred_type || "FS").slice(-2)
@@ -210,7 +270,7 @@ export default function TaskDetailsPane({task, onSelectTask, collapsed, onToggle
                                                         S:{formatRelDate(rel.succ_early_start_date)}
                                                     </p>
                                                     <p className={`${relType === "FF" || relType === "SF" ? "text-gray-300 font-semibold" : ""}`}>
-                                                        F: {formatRelDate(rel.succ_early_end_date)}
+                                                        F:{formatRelDate(rel.succ_early_end_date)}
                                                     </p>
                                                 </div>
                                                 <div className="text-[11px] whitespace-nowrap text-right">

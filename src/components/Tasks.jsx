@@ -20,10 +20,13 @@ export default function TasksView() {
     const [splitPercent, setSplitPercent] = useState(52)
     const [tableCollapsed, setTableCollapsed] = useState(false)
     const [ganttCollapsed, setGanttCollapsed] = useState(false)
+    const [detailsHeight, setDetailsHeight] = useState(224)
     const [detailsCollapsed, setDetailsCollapsed] = useState(false)
-
+    
+    const outerContainerRef = useRef(null)
     const splitContainerRef = useRef(null)
     const isDraggingRef = useRef(false)
+    const detailsDraggingRef = useRef(false)
 
     // syncronized vertical scrolling controls
     const tableScrollRef = useRef(null)
@@ -167,15 +170,25 @@ export default function TasksView() {
     // drag-to-resize handler between Task Table and Gantt Chart
     useEffect(() => {
         const handleMouseMove = (e) => {
-            if (!isDraggingRef.current || !splitContainerRef.current) return
-            const rect = splitContainerRef.current.getBoundingClientRect()
-            const rawPercent = ((e.clientX - rect.left) / rect.width) * 100
-            const clamped = Math.min(80, Math.max(22, rawPercent))
-            setSplitPercent(clamped)
-        }
+            if (isDraggingRef.current && splitContainerRef.current) {
+                const rect = splitContainerRef.current.getBoundingClientRect()
+                const rawPercent = ((e.clientX - rect.left) / rect.width) * 100
+                const clamped = Math.min(80, Math.max(22, rawPercent))
+                setSplitPercent(clamped)
+            }
         
+            if (detailsDraggingRef.current && outerContainerRef.current) {
+                const containerRect = outerContainerRef.current.getBoundingClientRect()
+                const rawHeight = containerRect.bottom - e.clientY
+                const maxHeight = Math.max(180, containerRect.height * 0.65)
+                const clampedHeight = Math.min(maxHeight, Math.max(120, rawHeight))
+                setDetailsHeight(Math.round(clampedHeight))
+            }
+        }
+
         const handleMouseUp = () => {
             isDraggingRef.current = false
+            detailsDraggingRef.current = false
             document.body.style.cursor = ""
         }
 
@@ -187,6 +200,11 @@ export default function TasksView() {
         }
     }, [])
 
+    const startDetailsDragging = () => {
+        if (detailsCollapsed) return
+        detailsDraggingRef.current = true
+        document.body.style.cursor = "row-resize"
+    }
 
     const startDragging = () => {
         if (tableCollapsed || ganttCollapsed) return
@@ -220,7 +238,10 @@ export default function TasksView() {
 
 
     return (
-        <div className="max-w-[1600px] mx-auto space-y-4 flex flex-col h-[calc(100vh-110px)]">
+        <div
+            ref = {outerContainerRef} 
+            className="max-w-[1600px] mx-auto flex flex-col gap-2 h-[calc(100vh-110px)]"
+        >
             {/* Top Controls Bar*/}
             <div className="bg-gray-900 border border-gray-800 rounded-2xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
                 <div>
@@ -311,10 +332,21 @@ export default function TasksView() {
                 
             </div>
 
+            {/* Horizontal Draggable Splitter for Task Details */}
+            {!detailsCollapsed && (
+                <div
+                    onMouseDown={startDetailsDragging}
+                    title="Drag to resize task details pane"
+                    className="h-2 hover:h-2.5 bg-gray-800/70 hover:bg-indigo-500/70 rounded-full cursor-row-resize
+                        trainsition-all shrink-0 w-full"
+                />
+            )}
+
             {/* Bottom Section 3: Collapsible Tabbed Details */}
             <TaskDetailsPane
                 task={selectedTask}
                 onSelectTask={handleSelectTask}
+                height={detailsHeight}
                 collapsed={detailsCollapsed}
                 onToggleCollapse={() => setDetailsCollapsed((c) => !c)}
             />
